@@ -8,6 +8,9 @@ from contextlib import asynccontextmanager
 
 from app.modules.product.router import router as product_router
 
+from app.modules.chat_thread.router import router as chat_thread_router
+
+
 
 
 # 初始化日志系统
@@ -49,3 +52,4 @@ if __name__ == "__main__":
 
 # 创建 app 后注册路由
 app.include_router(product_router)
+app.include_router(chat_thread_router)
