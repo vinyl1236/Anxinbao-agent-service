@@ -11,6 +11,17 @@ from app.modules.product.router import router as product_router
 
 from app.modules.chat_thread.router import router as chat_thread_router
 
+import sys
+
+from app.infra.checkpointer import (
+    close_checkpointer,
+    init_checkpointer,
+)
+
+from app.agents.insurance_advisor import init_insurance_agent
+
+from app.modules.chat.router import router as chat_router
+
 
 
 
@@ -24,14 +35,27 @@ async def lifespan(app: FastAPI):
     from app.infra.database import check_database, close_database
     try:
         await check_database()
+        # 2.初始化checkpointer（注意：要用返回值，它是 AsyncPostgresSaver 实例）
+        checkpointer = await init_checkpointer()
+        # 3.初始化保险顾问Agent
+        app.state.agent = init_insurance_agent(checkpointer)
         yield
     finally:
         logger.info("应用关闭中... ")
+        await close_checkpointer()
         await close_database()
 app = FastAPI(
     title=settings.app.name,
     debug=settings.app.debug,
     lifespan=lifespan,
+)
+
+# 允许前端跨域访问（开发阶段全放开，上线前建议改成具体的前端域名）
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 @app.get("/health", summary="健康检测接口")
@@ -54,16 +78,16 @@ async def handle_application_error(
 
 
 if __name__ == "__main__":
-    #uvicorn 是一个 ASGI 服务器，可以理解成：
-    #负责守着 8001 端口，接收浏览器发来的请求
     uvicorn.run(
         "app.main:app",
         host=settings.app.host,
         port=settings.app.port,
-        reload=False
+        reload=False,
+        loop= "asyncio:SelectorEventLoop" if sys.platform == "win32" else "auto",
     )
 
 
 # 创建 app 后注册路由
 app.include_router(product_router)   #页面展示
 app.include_router(chat_thread_router)
+app.include_router(chat_router)
