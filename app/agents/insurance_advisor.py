@@ -5,7 +5,8 @@ from langchain.chat_models import init_chat_model
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 
 from app.agents.message_repair import repair_tool_call_pairs
-from app.agents.tools import query_candidate_products
+from app.agents.schemas import InsuranceAgentContext
+from app.agents.tools import query_candidate_products, save_insurance_plan
 from app.core.config import settings
 from app.core.logging import get_logger
 logger = get_logger(__name__)
@@ -65,7 +66,7 @@ def init_insurance_agent(checkpointer: AsyncPostgresSaver):
     # 2.创建Agent
     agent = create_agent(
         model=model,
-        tools=[query_candidate_products],
+        tools=[query_candidate_products,save_insurance_plan],
         system_prompt=SYSTEM_PROMPT,
         middleware=[
             # 2.1.兜底：调模型前修复残缺的 tool_calls 历史（防 400、自动救活老会话）
@@ -74,6 +75,7 @@ def init_insurance_agent(checkpointer: AsyncPostgresSaver):
             ToolErrorMiddleware(on_error=_handle_tool_error),
         ],
         checkpointer=checkpointer,
+        context_schema=InsuranceAgentContext,  # Context约束
     )
     logger.info("保险顾问Agent初始化成功~✅️")
     return agent

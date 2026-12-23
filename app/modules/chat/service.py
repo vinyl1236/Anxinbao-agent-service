@@ -3,6 +3,7 @@ from langchain_core.messages import HumanMessage
 from langgraph.graph.state import CompiledStateGraph
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.agents.schemas import InsuranceAgentContext
 from app.core.logging import get_logger
 from app.modules.chat.schemas import ChatRequest
 from app.modules.chat_thread.exceptions import ChatThreadNotFoundError
@@ -34,11 +35,13 @@ class ChatService:
         _input = {"messages": [HumanMessage(content=request.message)]}
         # 2.2.会话ID
         config = {"configurable": {"thread_id": str(request.thread_id)}}
+        context = InsuranceAgentContext(user_id=user_id)
         # 2.3.调用
         stream = await self.agent.astream_events(
             _input,
             config,
             version="v3",
+            context=context
         )
 
         try:

@@ -11,6 +11,15 @@ from app.core.config import settings
 from app.core.logging import get_logger
 logger = get_logger(__name__)
 
+# 0. 统一注册所有 ORM 模型（必须先于任何 flush / 建表执行）
+#    SQLAlchemy 解析外键时只认 Base.metadata 里「已经被 import 过」的表，例如
+#    insurance_plans.user_id -> users.id、insurance_plan_items.product_id -> products.id。
+#    少 import 一个模块，save 时就会抛 NoReferencedTableError。
+from app.modules.chat_thread import models as _chat_thread_models  # noqa: F401
+from app.modules.insurance_plan import models as _insurance_plan_models  # noqa: F401
+from app.modules.product import models as _product_models  # noqa: F401
+from app.modules.user import models as _user_models  # noqa: F401
+
 # 1. 数据库连接地址
 if not settings.db or not settings.db.url:
     raise RuntimeError("db.url未配置，初始化数据库失败！")
