@@ -10,7 +10,7 @@ class ProductResponse(BaseModel):
     clause_name: str
     category: str
     insurer: str
-    image_url: str
+    image_url: str | None = None
     description: str
     min_premium: Decimal | None
     max_premium: Decimal | None
